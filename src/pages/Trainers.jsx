@@ -1,404 +1,833 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from "react";
+
 import {
   Box,
+  Typography,
+  Button,
   Grid,
   Card,
   CardContent,
-  Typography,
   Avatar,
   Chip,
-  Button,
-  Stack,
-  IconButton,
   Dialog,
   DialogTitle,
   DialogContent,
   DialogActions,
   TextField,
-  Divider,
-} from '@mui/material';
-import StarRoundedIcon from '@mui/icons-material/StarRounded';
-import EmailRoundedIcon from '@mui/icons-material/EmailRounded';
-import PhoneRoundedIcon from '@mui/icons-material/PhoneRounded';
-import PersonAddAlt1RoundedIcon from '@mui/icons-material/PersonAddAlt1Rounded';
-import FitnessCenterRoundedIcon from '@mui/icons-material/FitnessCenterRounded';
-import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
-import WorkspacePremiumRoundedIcon from '@mui/icons-material/WorkspacePremiumRounded';
-import PeopleAltRoundedIcon from '@mui/icons-material/PeopleAltRounded';
-import { useGym } from '../context/GymContext';
+  IconButton,
+  Stack,
+  CircularProgress,
+  MenuItem,
+} from "@mui/material";
 
-export const Trainers = () => {
-  const { trainers } = useGym();
-  const [trainerList, setTrainerList] = useState(trainers);
-  const [openAddModal, setOpenAddModal] = useState(false);
+import AddRoundedIcon from "@mui/icons-material/AddRounded";
+import EditRoundedIcon from "@mui/icons-material/EditRounded";
+import DeleteRoundedIcon from "@mui/icons-material/DeleteRounded";
+import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
+import EmailRoundedIcon from "@mui/icons-material/EmailRounded";
+import CallRoundedIcon from "@mui/icons-material/CallRounded";
+import FitnessCenterRoundedIcon from "@mui/icons-material/FitnessCenterRounded";
+import GroupsRoundedIcon from "@mui/icons-material/GroupsRounded";
+import WorkspacePremiumRoundedIcon from "@mui/icons-material/WorkspacePremiumRounded";
 
-  const [newTrainer, setNewTrainer] = useState({
-    name: '',
-    role: 'Certified Personal Trainer',
-    specialization: 'Strength & Conditioning',
-    rating: 4.9,
-    reviewsCount: 12,
-    activeClients: 10,
-    experience: '4 Years',
-    phone: '',
-    email: '',
-    avatar: 'https://images.unsplash.com/photo-1548690312-e3b507d8c110?auto=format&fit=crop&w=250&q=80',
-    status: 'Available',
-    bio: '',
-  });
+import {
+  getTrainersAPI,
+  addTrainerAPI,
+  editTrainerAPI,
+  deleteTrainerAPI,
+} from "../services/GymAPI";
 
-  const handleAddSubmit = (e) => {
-    e.preventDefault();
-    if (!newTrainer.name.trim()) return;
+const PRIMARY = "#171A1F";
+const ACCENT = "#B7F34A";
+const BACKGROUND = "#F8FAFC";
+const BORDER = "#E6E8EC";
+const TEXT_SECONDARY = "#64748B";
 
-    const created = {
-      ...newTrainer,
-      id: `TRN-${Date.now().toString().slice(-4)}`,
-    };
-    setTrainerList((prev) => [created, ...prev]);
-    setOpenAddModal(false);
+const initialFormData = {
+  name: "",
+  email: "",
+  phone: "",
+  specialization: "",
+  experience: "",
+  status: "Active",
+  avatar: "",
+};
+
+const Trainers = () => {
+  const [trainerList, setTrainerList] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  const [openModal, setOpenModal] = useState(false);
+  const [editingTrainer, setEditingTrainer] = useState(null);
+
+  const [openDeleteModal, setOpenDeleteModal] = useState(false);
+  const [trainerToDelete, setTrainerToDelete] = useState(null);
+
+  const [searchValue, setSearchValue] = useState("");
+  const [formData, setFormData] = useState(initialFormData);
+
+  // Fetch trainers from JSON Server
+  const fetchTrainers = async () => {
+    try {
+      const response = await getTrainersAPI();
+      setTrainerList(response.data);
+    } catch (error) {
+      console.error("Error fetching trainers:", error);
+      alert("Failed to load trainers. Please check JSON Server.");
+    } finally {
+      setLoading(false);
+    }
   };
 
+  useEffect(() => {
+    fetchTrainers();
+  }, []);
+
+  // Open Add Trainer Modal
+  const handleOpenAdd = () => {
+    setEditingTrainer(null);
+    setFormData({ ...initialFormData });
+    setOpenModal(true);
+  };
+
+  // Open Edit Trainer Modal
+  const handleOpenEdit = (trainer) => {
+    setEditingTrainer(trainer);
+
+    setFormData({
+      name: trainer.name || "",
+      email: trainer.email || "",
+      phone: trainer.phone || "",
+      specialization: trainer.specialization || "",
+      experience: String(trainer.experience || "").replace(/\s*Years?$/i, ""),
+      status: trainer.status || "Active",
+      avatar: trainer.avatar || "",
+    });
+
+    setOpenModal(true);
+  };
+
+  // Close Add/Edit Modal
+  const handleCloseModal = () => {
+    if (saving) return;
+
+    setOpenModal(false);
+    setEditingTrainer(null);
+    setFormData({ ...initialFormData });
+  };
+
+  // Handle Input Changes
+  const handleInputChange = (event) => {
+    const { name, value } = event.target;
+
+    setFormData((previous) => ({
+      ...previous,
+      [name]: value,
+    }));
+  };
+
+  // Add or Edit Trainer
+  const handleAddSubmit = async (event) => {
+    event.preventDefault();
+
+    if (
+      !formData.name.trim() ||
+      !formData.email.trim() ||
+      !formData.phone.trim() ||
+      !formData.specialization.trim()
+    ) {
+      alert("Please fill in all required fields.");
+      return;
+    }
+
+    if (
+      formData.experience !== "" &&
+      (!Number.isFinite(Number(formData.experience)) ||
+        Number(formData.experience) < 0 ||
+        !Number.isInteger(Number(formData.experience)))
+    ) {
+      alert("Please enter a valid whole number for experience.");
+      return;
+    }
+
+    const trainerData = {
+      name: formData.name.trim(),
+      email: formData.email.trim(),
+      phone: formData.phone.trim(),
+      specialization: formData.specialization.trim(),
+      experience: formData.experience
+        ? `${formData.experience} ${
+            Number(formData.experience) === 1 ? "Year" : "Years"
+          }`
+        : "0 Years",
+      status: formData.status,
+      avatar: formData.avatar.trim(),
+    };
+
+    setSaving(true);
+
+    try {
+      if (editingTrainer) {
+        await editTrainerAPI(editingTrainer.id, {
+          ...editingTrainer,
+          ...trainerData,
+        });
+      } else {
+        await addTrainerAPI({
+          ...trainerData,
+          activeClients: 0,
+        });
+      }
+
+      await fetchTrainers();
+
+      setOpenModal(false);
+      setEditingTrainer(null);
+      setFormData({ ...initialFormData });
+    } catch (error) {
+      console.error("Error saving trainer:", error);
+      alert("Failed to save trainer. Please try again.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Open Delete Confirmation
+  const handleOpenDelete = (trainer) => {
+    setTrainerToDelete(trainer);
+    setOpenDeleteModal(true);
+  };
+
+  // Close Delete Confirmation
+  const handleCloseDelete = () => {
+    if (deleting) return;
+
+    setOpenDeleteModal(false);
+    setTrainerToDelete(null);
+  };
+
+  // Delete Trainer from JSON Server
+  const handleConfirmDelete = async () => {
+    if (!trainerToDelete || deleting) return;
+
+    setDeleting(true);
+
+    try {
+      await deleteTrainerAPI(trainerToDelete.id);
+
+      setTrainerList((previous) =>
+        previous.filter((trainer) => trainer.id !== trainerToDelete.id),
+      );
+
+      setOpenDeleteModal(false);
+      setTrainerToDelete(null);
+    } catch (error) {
+      console.error("Error deleting trainer:", error);
+      alert("Failed to delete trainer. Please try again.");
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  // Search Trainers
+  const filteredTrainers = trainerList.filter((trainer) => {
+    const search = searchValue.toLowerCase().trim();
+
+    return (
+      (trainer.name || "").toLowerCase().includes(search) ||
+      (trainer.email || "").toLowerCase().includes(search) ||
+      (trainer.specialization || "").toLowerCase().includes(search)
+    );
+  });
+
   return (
-    <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, maxWidth: 1600, mx: 'auto' }}>
-      {/* Page Header */}
+    <Box
+      sx={{
+        p: { xs: 2, sm: 3, md: 4 },
+        minHeight: "100vh",
+        backgroundColor: BACKGROUND,
+        maxWidth: 1600,
+        mx: "auto",
+      }}
+    >
+      {/* Header */}
       <Box
         sx={{
-          display: 'flex',
-          flexDirection: { xs: 'column', sm: 'row' },
-          alignItems: { xs: 'flex-start', sm: 'center' },
-          justifyContent: 'space-between',
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: { xs: "flex-start", sm: "center" },
+          flexDirection: { xs: "column", sm: "row" },
           gap: 2,
           mb: 4,
         }}
       >
         <Box>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 0.5 }}>
-            <Typography variant="h4" sx={{ fontWeight: 800, color: '#171A1F', letterSpacing: '-0.02em' }}>
-              Gym Trainers & Performance Coaches
-            </Typography>
-            <Chip
-              label={`${trainerList.length} Active Coaches`}
-              size="small"
-              sx={{
-                backgroundColor: '#171A1F',
-                color: '#B7F34A',
-                fontWeight: 700,
-                fontSize: '0.75rem',
-              }}
-            />
-          </Box>
-          <Typography variant="body2" sx={{ color: '#64748B' }}>
-            Meet our certified personal trainers, track active client rosters, and manage coaching specialties.
+          <Typography
+            variant="h4"
+            sx={{
+              fontWeight: 800,
+              color: PRIMARY,
+              mb: 1,
+              letterSpacing: "-0.02em",
+            }}
+          >
+            Trainers
+          </Typography>
+
+          <Typography sx={{ color: TEXT_SECONDARY }}>
+            Manage your gym's trainers and fitness coaches.
           </Typography>
         </Box>
 
         <Button
           variant="contained"
-          color="secondary"
-          startIcon={<PersonAddAlt1RoundedIcon />}
-          onClick={() => setOpenAddModal(true)}
+          startIcon={<AddRoundedIcon />}
+          onClick={handleOpenAdd}
           sx={{
-            backgroundColor: '#B7F34A',
-            color: '#171A1F',
+            backgroundColor: PRIMARY,
+            color: ACCENT,
+            textTransform: "none",
             fontWeight: 700,
-            py: 1.1,
-            px: 2.8,
-            borderRadius: '10px',
-            boxShadow: '0 4px 14px rgba(183, 243, 74, 0.35)',
-            '&:hover': {
-              backgroundColor: '#A3E337',
-              boxShadow: '0 6px 18px rgba(183, 243, 74, 0.45)',
+            px: 3,
+            py: 1.3,
+            borderRadius: "10px",
+            boxShadow: "0 4px 12px rgba(23,26,31,0.12)",
+            "&:hover": {
+              backgroundColor: "#2A2F38",
             },
           }}
         >
-          Add New Trainer
+          Add Trainer
         </Button>
       </Box>
 
-      {/* Trainers Cards Grid */}
-      <Grid container spacing={3}>
-        {trainerList.map((trainer) => {
-          const isAvailable = trainer.status === 'Available';
-
-          return (
-            <Grid item xs={12} sm={6} lg={4} key={trainer.id}>
-              <Card
-                sx={{
-                  borderRadius: '20px',
-                  border: '1px solid #E6E8EC',
-                  boxShadow: '0 2px 10px rgba(0,0,0,0.02)',
-                  p: 3,
-                  height: '100%',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                  transition: 'all 0.25s ease',
-                  '&:hover': {
-                    transform: 'translateY(-3px)',
-                    boxShadow: '0 14px 32px rgba(23, 26, 31, 0.06)',
-                    borderColor: '#CBD5E1',
-                  },
-                }}
-              >
-                <Box>
-                  {/* Top Bar: Status Chip & Experience */}
-                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2.5 }}>
-                    <Chip
-                      label={trainer.status}
-                      size="small"
-                      sx={{
-                        backgroundColor: isAvailable ? '#DCFCE7' : '#FEF3C7',
-                        color: isAvailable ? '#15803D' : '#B45309',
-                        fontWeight: 700,
-                        fontSize: '0.72rem',
-                      }}
-                    />
-
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                      <StarRoundedIcon sx={{ color: '#EAB308', fontSize: 18 }} />
-                      <Typography variant="body2" sx={{ fontWeight: 800, color: '#171A1F' }}>
-                        {trainer.rating}
-                      </Typography>
-                      <Typography variant="caption" sx={{ color: '#64748B' }}>
-                        ({trainer.reviewsCount})
-                      </Typography>
-                    </Box>
-                  </Box>
-
-                  {/* Avatar & Trainer Info */}
-                  <Box sx={{ textAlign: 'center', mb: 2.5 }}>
-                    <Avatar
-                      src={trainer.avatar}
-                      alt={trainer.name}
-                      sx={{
-                        width: 90,
-                        height: 90,
-                        mx: 'auto',
-                        mb: 1.8,
-                        borderRadius: '20px',
-                        border: '3px solid #F1F5F9',
-                        boxShadow: '0 6px 16px rgba(0,0,0,0.06)',
-                      }}
-                    />
-                    <Typography
-                      variant="h5"
-                      sx={{ fontWeight: 800, color: '#171A1F', letterSpacing: '-0.02em', mb: 0.5 }}
-                    >
-                      {trainer.name}
-                    </Typography>
-                    <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 600, display: 'block', mb: 1 }}>
-                      {trainer.role}
-                    </Typography>
-
-                    <Chip
-                      icon={<WorkspacePremiumRoundedIcon sx={{ fontSize: '15px !important' }} />}
-                      label={trainer.specialization}
-                      size="small"
-                      sx={{
-                        backgroundColor: '#171A1F',
-                        color: '#B7F34A',
-                        fontWeight: 700,
-                        fontSize: '0.72rem',
-                      }}
-                    />
-                  </Box>
-
-                  <Typography
-                    variant="body2"
-                    sx={{
-                      color: '#64748B',
-                      fontSize: '0.85rem',
-                      lineHeight: 1.5,
-                      textAlign: 'center',
-                      mb: 3,
-                      minHeight: 40,
-                    }}
-                  >
-                    {trainer.bio || 'Expert athletic conditioning and functional hypertrophy specialist.'}
-                  </Typography>
-
-                  {/* Metrics Box */}
-                  <Box
-                    sx={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-around',
-                      p: 1.8,
-                      borderRadius: '14px',
-                      backgroundColor: '#F8FAFC',
-                      border: '1px solid #E2E8F0',
-                      mb: 3,
-                    }}
-                  >
-                    <Box sx={{ textAlign: 'center' }}>
-                      <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 600, display: 'block' }}>
-                        Active Clients
-                      </Typography>
-                      <Typography variant="h6" sx={{ fontWeight: 800, color: '#171A1F' }}>
-                        {trainer.activeClients}
-                      </Typography>
-                    </Box>
-
-                    <Divider orientation="vertical" flexItem sx={{ borderColor: '#E2E8F0' }} />
-
-                    <Box sx={{ textAlign: 'center' }}>
-                      <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 600, display: 'block' }}>
-                        Experience
-                      </Typography>
-                      <Typography variant="h6" sx={{ fontWeight: 800, color: '#171A1F' }}>
-                        {trainer.experience}
-                      </Typography>
-                    </Box>
-                  </Box>
-                </Box>
-
-                {/* Contact Footer */}
-                <Box sx={{ pt: 2, borderTop: '1px solid #F1F5F9' }}>
-                  <Stack direction="row" spacing={1} justifyContent="center">
-                    <Button
-                      fullWidth
-                      variant="outlined"
-                      startIcon={<EmailRoundedIcon />}
-                      href={`mailto:${trainer.email}`}
-                      sx={{
-                        borderColor: '#E2E8F0',
-                        color: '#171A1F',
-                        borderRadius: '10px',
-                        fontSize: '0.8rem',
-                        '&:hover': { borderColor: '#CBD5E1', backgroundColor: '#F8FAFC' },
-                      }}
-                    >
-                      Email
-                    </Button>
-
-                    <Button
-                      fullWidth
-                      variant="outlined"
-                      startIcon={<PhoneRoundedIcon />}
-                      href={`tel:${trainer.phone}`}
-                      sx={{
-                        borderColor: '#E2E8F0',
-                        color: '#171A1F',
-                        borderRadius: '10px',
-                        fontSize: '0.8rem',
-                        '&:hover': { borderColor: '#CBD5E1', backgroundColor: '#F8FAFC' },
-                      }}
-                    >
-                      Call
-                    </Button>
-                  </Stack>
-                </Box>
-              </Card>
-            </Grid>
-          );
-        })}
-      </Grid>
-
-      {/* Add Trainer Dialog */}
-      <Dialog
-        open={openAddModal}
-        onClose={() => setOpenAddModal(false)}
-        maxWidth="sm"
+      {/* Search */}
+      <TextField
         fullWidth
-        PaperProps={{ sx: { borderRadius: '16px' } }}
+        placeholder="Search trainers by name, email or specialization..."
+        value={searchValue}
+        onChange={(event) => setSearchValue(event.target.value)}
+        sx={{
+          mb: 4,
+          maxWidth: 600,
+          backgroundColor: "#FFFFFF",
+          "& .MuiOutlinedInput-root": {
+            borderRadius: "10px",
+            "&.Mui-focused fieldset": {
+              borderColor: PRIMARY,
+              borderWidth: 1.5,
+            },
+          },
+        }}
+      />
+
+      {/* Loading */}
+      {loading ? (
+        <Box
+          sx={{
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            py: 8,
+          }}
+        >
+          <CircularProgress sx={{ color: PRIMARY }} />
+        </Box>
+      ) : (
+        <>
+          {/* Trainer Cards */}
+          <Grid container spacing={3}>
+            {filteredTrainers.map((trainer) => (
+              <Grid item xs={12} sm={6} lg={4} key={trainer.id}>
+                <Card
+                  sx={{
+                    height: "100%",
+                    borderRadius: "16px",
+                    border: `1px solid ${BORDER}`,
+                    backgroundColor: "#FFFFFF",
+                    boxShadow: "0 2px 10px rgba(0,0,0,0.02)",
+                    transition: "0.3s",
+                    overflow: "hidden",
+                    "&:hover": {
+                      transform: "translateY(-5px)",
+                      boxShadow: "0 8px 24px rgba(0,0,0,0.08)",
+                      borderColor: "rgba(183,243,74,0.8)",
+                    },
+                  }}
+                >
+                  <CardContent sx={{ p: 3 }}>
+                    {/* Edit and Delete */}
+                    <Box
+                      sx={{
+                        display: "flex",
+                        justifyContent: "flex-end",
+                        gap: 1,
+                        mb: 1,
+                      }}
+                    >
+                      <IconButton
+                        aria-label="Edit trainer"
+                        onClick={() => handleOpenEdit(trainer)}
+                        sx={{
+                          color: PRIMARY,
+                          backgroundColor: "rgba(183,243,74,0.20)",
+                          borderRadius: "10px",
+                          "&:hover": {
+                            backgroundColor: "rgba(183,243,74,0.45)",
+                          },
+                        }}
+                      >
+                        <EditRoundedIcon />
+                      </IconButton>
+
+                      <IconButton
+                        aria-label="Delete trainer"
+                        onClick={() => handleOpenDelete(trainer)}
+                        sx={{
+                          color: "#DC2626",
+                          backgroundColor: "#FEF2F2",
+                          borderRadius: "10px",
+                          "&:hover": {
+                            backgroundColor: "#FEE2E2",
+                          },
+                        }}
+                      >
+                        <DeleteRoundedIcon />
+                      </IconButton>
+                    </Box>
+
+                    {/* Trainer Profile */}
+                    <Box
+                      sx={{
+                        display: "flex",
+                        flexDirection: "column",
+                        alignItems: "center",
+                        textAlign: "center",
+                        mb: 3,
+                      }}
+                    >
+                      <Avatar
+                        src={trainer.avatar || ""}
+                        alt={trainer.name}
+                        sx={{
+                          width: 100,
+                          height: 100,
+                          mb: 2,
+                          border: `4px solid ${ACCENT}`,
+                          backgroundColor: PRIMARY,
+                          color: ACCENT,
+                          fontSize: 32,
+                          fontWeight: 700,
+                        }}
+                      >
+                        {trainer.name?.charAt(0)?.toUpperCase() || "T"}
+                      </Avatar>
+
+                      <Typography
+                        variant="h6"
+                        sx={{
+                          fontWeight: 800,
+                          color: PRIMARY,
+                        }}
+                      >
+                        {trainer.name}
+                      </Typography>
+
+                      <Typography
+                        sx={{
+                          color: TEXT_SECONDARY,
+                          fontSize: 14,
+                          mt: 0.5,
+                        }}
+                      >
+                        {trainer.specialization || "Fitness Trainer"}
+                      </Typography>
+
+                      <Chip
+                        label={trainer.status || "Active"}
+                        size="small"
+                        sx={{
+                          mt: 1.5,
+                          fontWeight: 700,
+                          backgroundColor:
+                            trainer.status === "Inactive"
+                              ? "#FEF2F2"
+                              : "#DCFCE7",
+                          color:
+                            trainer.status === "Inactive"
+                              ? "#DC2626"
+                              : "#15803D",
+                        }}
+                      />
+                    </Box>
+
+                    {/* Trainer Information */}
+                    <Stack spacing={2}>
+                      <Box
+                        sx={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 1.5,
+                          p: 1.5,
+                          borderRadius: "10px",
+                          backgroundColor: BACKGROUND,
+                          border: "1px solid #F1F5F9",
+                        }}
+                      >
+                        <EmailRoundedIcon
+                          sx={{ color: PRIMARY, flexShrink: 0 }}
+                        />
+
+                        <Typography
+                          sx={{
+                            color: "#475569",
+                            fontSize: 13,
+                            overflowWrap: "anywhere",
+                          }}
+                        >
+                          {trainer.email || "No email provided"}
+                        </Typography>
+                      </Box>
+
+                      <Box
+                        sx={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 1.5,
+                          p: 1.5,
+                          borderRadius: "10px",
+                          backgroundColor: BACKGROUND,
+                          border: "1px solid #F1F5F9",
+                        }}
+                      >
+                        <CallRoundedIcon
+                          sx={{ color: PRIMARY, flexShrink: 0 }}
+                        />
+
+                        <Typography
+                          sx={{
+                            color: "#475569",
+                            fontSize: 13,
+                            overflowWrap: "anywhere",
+                          }}
+                        >
+                          {trainer.phone || "No phone provided"}
+                        </Typography>
+                      </Box>
+                    </Stack>
+
+                    {/* Contact Buttons */}
+                    <Stack direction="row" spacing={1.5}>
+                      <Button
+                        fullWidth
+                        variant="outlined"
+                        startIcon={<EmailRoundedIcon />}
+                        onClick={() => {
+                          if (trainer.email) {
+                            window.location.href = `mailto:${trainer.email}`;
+                          }
+                        }}
+                        sx={{
+                          borderColor: "#CBD5E1",
+                          color: PRIMARY,
+                          textTransform: "none",
+                          fontWeight: 700,
+                          borderRadius: "10px",
+                          "&:hover": {
+                            borderColor: PRIMARY,
+                            backgroundColor: "#F8FAFC",
+                          },
+                        }}
+                      >
+                        Email
+                      </Button>
+
+                      <Button
+                        fullWidth
+                        variant="contained"
+                        startIcon={<CallRoundedIcon />}
+                        onClick={() => {
+                          if (trainer.phone) {
+                            window.location.href = `tel:${trainer.phone}`;
+                          }
+                        }}
+                        sx={{
+                          backgroundColor: PRIMARY,
+                          color: ACCENT,
+                          textTransform: "none",
+                          fontWeight: 700,
+                          borderRadius: "10px",
+                          boxShadow: "none",
+                          "&:hover": {
+                            backgroundColor: "#2A2F38",
+                            boxShadow: "none",
+                          },
+                        }}
+                      >
+                        Call
+                      </Button>
+                    </Stack>
+                  </CardContent>
+                </Card>
+              </Grid>
+            ))}
+          </Grid>
+
+          {/* Empty State */}
+          {filteredTrainers.length === 0 && (
+            <Box
+              sx={{
+                textAlign: "center",
+                py: 8,
+                px: 2,
+                mt: 2,
+                backgroundColor: "#FFFFFF",
+                borderRadius: "16px",
+                border: "1px dashed #CBD5E1",
+              }}
+            >
+              <FitnessCenterRoundedIcon
+                sx={{ fontSize: 55, color: "#94A3B8", mb: 1 }}
+              />
+
+              <Typography variant="h6" sx={{ fontWeight: 700, color: PRIMARY }}>
+                No trainers found
+              </Typography>
+
+              <Typography sx={{ color: TEXT_SECONDARY, mt: 1 }}>
+                Try another search or add a new trainer.
+              </Typography>
+
+              {!searchValue && (
+                <Button
+                  variant="contained"
+                  startIcon={<AddRoundedIcon />}
+                  onClick={handleOpenAdd}
+                  sx={{
+                    mt: 3,
+                    backgroundColor: PRIMARY,
+                    color: ACCENT,
+                    textTransform: "none",
+                    fontWeight: 700,
+                    "&:hover": {
+                      backgroundColor: "#2A2F38",
+                    },
+                  }}
+                >
+                  Add Your First Trainer
+                </Button>
+              )}
+            </Box>
+          )}
+        </>
+      )}
+
+      {/* Add / Edit Trainer Dialog */}
+      <Dialog
+        open={openModal}
+        onClose={handleCloseModal}
+        fullWidth
+        maxWidth="sm"
+        PaperProps={{
+          sx: {
+            borderRadius: "16px",
+          },
+        }}
       >
         <DialogTitle
           sx={{
-            backgroundColor: '#171A1F',
-            color: '#FFFFFF',
-            px: 3,
-            py: 2,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            fontWeight: 800,
+            color: PRIMARY,
           }}
         >
-          <Typography variant="h6" sx={{ fontWeight: 700, fontSize: '1.05rem', color: '#FFFFFF' }}>
-            Register New Coach / Trainer
-          </Typography>
-          <IconButton
-            onClick={() => setOpenAddModal(false)}
-            sx={{ color: '#94A3B8', '&:hover': { color: '#FFFFFF' } }}
-          >
+          {editingTrainer ? "Edit Trainer" : "Register New Trainer"}
+
+          <IconButton onClick={handleCloseModal} disabled={saving}>
             <CloseRoundedIcon />
           </IconButton>
         </DialogTitle>
 
-        <form onSubmit={handleAddSubmit}>
-          <DialogContent sx={{ p: 3 }}>
-            <Stack spacing={2.5}>
+        <Box component="form" onSubmit={handleAddSubmit}>
+          <DialogContent dividers>
+            <Stack spacing={2.5} sx={{ pt: 1 }}>
               <TextField
                 fullWidth
-                label="Trainer Full Name"
-                value={newTrainer.name}
-                onChange={(e) => setNewTrainer({ ...newTrainer, name: e.target.value })}
                 required
-                size="small"
+                label="Full Name"
+                name="name"
+                value={formData.name}
+                onChange={handleInputChange}
               />
+
               <TextField
                 fullWidth
-                label="Specialization / Title"
-                value={newTrainer.specialization}
-                onChange={(e) => setNewTrainer({ ...newTrainer, specialization: e.target.value })}
-                size="small"
+                required
+                type="email"
+                label="Email Address"
+                name="email"
+                value={formData.email}
+                onChange={handleInputChange}
               />
-              <Grid container spacing={2}>
-                <Grid item xs={6}>
-                  <TextField
-                    fullWidth
-                    label="Phone"
-                    value={newTrainer.phone}
-                    onChange={(e) => setNewTrainer({ ...newTrainer, phone: e.target.value })}
-                    size="small"
-                  />
-                </Grid>
-                <Grid item xs={6}>
-                  <TextField
-                    fullWidth
-                    label="Email"
-                    value={newTrainer.email}
-                    onChange={(e) => setNewTrainer({ ...newTrainer, email: e.target.value })}
-                    size="small"
-                  />
-                </Grid>
-              </Grid>
+
               <TextField
                 fullWidth
-                label="Short Bio"
-                multiline
-                rows={2}
-                value={newTrainer.bio}
-                onChange={(e) => setNewTrainer({ ...newTrainer, bio: e.target.value })}
-                size="small"
+                required
+                label="Phone Number"
+                name="phone"
+                value={formData.phone}
+                onChange={handleInputChange}
               />
+
+              <TextField
+                fullWidth
+                required
+                label="Specialization"
+                name="specialization"
+                placeholder="e.g. Personal Training, Yoga"
+                value={formData.specialization}
+                onChange={handleInputChange}
+              />
+
+              <TextField
+                fullWidth
+                type="number"
+                label="Years of Experience"
+                name="experience"
+                value={formData.experience}
+                onChange={handleInputChange}
+                slotProps={{
+                  htmlInput: {
+                    min: 0,
+                    step: 1,
+                  },
+                }}
+              />
+
+              <TextField
+                fullWidth
+                label="Profile Image URL"
+                name="avatar"
+                value={formData.avatar}
+                onChange={handleInputChange}
+                placeholder="https://example.com/image.jpg"
+              />
+
+              <TextField
+                select
+                fullWidth
+                label="Status"
+                name="status"
+                value={formData.status}
+                onChange={handleInputChange}
+              >
+                <MenuItem value="Active">Active</MenuItem>
+                <MenuItem value="Inactive">Inactive</MenuItem>
+              </TextField>
             </Stack>
           </DialogContent>
 
-          <DialogActions sx={{ p: 2.5, backgroundColor: '#F8FAFC', borderTop: '1px solid #E6E8EC' }}>
+          <DialogActions sx={{ p: 3 }}>
             <Button
-              variant="outlined"
-              onClick={() => setOpenAddModal(false)}
-              sx={{ borderColor: '#CBD5E1', color: '#475569' }}
+              onClick={handleCloseModal}
+              disabled={saving}
+              sx={{
+                color: TEXT_SECONDARY,
+                textTransform: "none",
+                fontWeight: 700,
+              }}
             >
               Cancel
             </Button>
+
             <Button
               type="submit"
               variant="contained"
+              disabled={saving}
               sx={{
-                backgroundColor: '#B7F34A',
-                color: '#171A1F',
+                backgroundColor: PRIMARY,
+                color: ACCENT,
+                textTransform: "none",
                 fontWeight: 700,
-                '&:hover': { backgroundColor: '#A3E337' },
+                px: 3,
+                borderRadius: "10px",
+                "&:hover": {
+                  backgroundColor: "#2A2F38",
+                },
               }}
             >
-              Save Trainer
+              {saving
+                ? "Saving..."
+                : editingTrainer
+                  ? "Save Changes"
+                  : "Add Trainer"}
             </Button>
           </DialogActions>
-        </form>
+        </Box>
+      </Dialog>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog
+        open={openDeleteModal}
+        onClose={handleCloseDelete}
+        fullWidth
+        maxWidth="xs"
+        PaperProps={{
+          sx: {
+            borderRadius: "16px",
+            p: 1,
+          },
+        }}
+      >
+        <DialogTitle sx={{ fontWeight: 800, color: PRIMARY }}>
+          Delete Trainer?
+        </DialogTitle>
+
+        <DialogContent>
+          <Typography sx={{ color: TEXT_SECONDARY }}>
+            Are you sure you want to delete{" "}
+            <strong>{trainerToDelete?.name}</strong>? This action cannot be
+            undone.
+          </Typography>
+        </DialogContent>
+
+        <DialogActions sx={{ p: 2 }}>
+          <Button
+            onClick={handleCloseDelete}
+            disabled={deleting}
+            sx={{
+              color: TEXT_SECONDARY,
+              textTransform: "none",
+              fontWeight: 700,
+            }}
+          >
+            Cancel
+          </Button>
+
+          <Button
+            variant="contained"
+            onClick={handleConfirmDelete}
+            disabled={deleting}
+            sx={{
+              backgroundColor: "#DC2626",
+              color: "#FFFFFF",
+              textTransform: "none",
+              fontWeight: 700,
+              "&:hover": {
+                backgroundColor: "#B91C1C",
+              },
+            }}
+          >
+            {deleting ? "Deleting..." : "Delete"}
+          </Button>
+        </DialogActions>
       </Dialog>
     </Box>
   );
 };
+
 export default Trainers;

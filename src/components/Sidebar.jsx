@@ -1,5 +1,5 @@
-import React from 'react';
-import { NavLink, useNavigate, useLocation } from 'react-router-dom';
+import React from "react";
+import { NavLink, useNavigate, useLocation } from "react-router-dom";
 import {
   Box,
   Typography,
@@ -12,61 +12,109 @@ import {
   IconButton,
   Chip,
   Divider,
-} from '@mui/material';
-import DashboardRoundedIcon from '@mui/icons-material/DashboardRounded';
-import PeopleAltRoundedIcon from '@mui/icons-material/PeopleAltRounded';
-import CardMembershipRoundedIcon from '@mui/icons-material/CardMembershipRounded';
-import SportsGymnasticsRoundedIcon from '@mui/icons-material/SportsGymnasticsRounded';
-import EventAvailableRoundedIcon from '@mui/icons-material/EventAvailableRounded';
-import AccountCircleRoundedIcon from '@mui/icons-material/AccountCircleRounded';
-import FitnessCenterRoundedIcon from '@mui/icons-material/FitnessCenterRounded';
-import LogoutRoundedIcon from '@mui/icons-material/LogoutRounded';
-import FiberManualRecordIcon from '@mui/icons-material/FiberManualRecord';
-import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
-import { useGym } from '../context/GymContext';
+} from "@mui/material";
+
+import DashboardRoundedIcon from "@mui/icons-material/DashboardRounded";
+import PeopleAltRoundedIcon from "@mui/icons-material/PeopleAltRounded";
+import CardMembershipRoundedIcon from "@mui/icons-material/CardMembershipRounded";
+import SportsGymnasticsRoundedIcon from "@mui/icons-material/SportsGymnasticsRounded";
+import EventAvailableRoundedIcon from "@mui/icons-material/EventAvailableRounded";
+import AccountCircleRoundedIcon from "@mui/icons-material/AccountCircleRounded";
+import FitnessCenterRoundedIcon from "@mui/icons-material/FitnessCenterRounded";
+import LogoutRoundedIcon from "@mui/icons-material/LogoutRounded";
+import FiberManualRecordIcon from "@mui/icons-material/FiberManualRecord";
+import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
+
+import { useGym } from "../context/GymContext";
 
 const NAV_ITEMS = [
-  { label: 'Dashboard', path: '/dashboard', icon: <DashboardRoundedIcon /> },
-  { label: 'Members', path: '/members', icon: <PeopleAltRoundedIcon />, badge: 'New' },
-  { label: 'Memberships', path: '/memberships', icon: <CardMembershipRoundedIcon /> },
-  { label: 'Trainers', path: '/trainers', icon: <SportsGymnasticsRoundedIcon /> },
-  { label: 'Attendance', path: '/attendance', icon: <EventAvailableRoundedIcon />, live: true },
-  { label: 'Profile & Settings', path: '/profile', icon: <AccountCircleRoundedIcon /> },
+  {
+    label: "Dashboard",
+    path: "/dashboard",
+    icon: <DashboardRoundedIcon />,
+  },
+  {
+    label: "Members",
+    path: "/members",
+    icon: <PeopleAltRoundedIcon />,
+    badge: true,
+  },
+  {
+    label: "Memberships",
+    path: "/memberships",
+    icon: <CardMembershipRoundedIcon />,
+  },
+  {
+    label: "Trainers",
+    path: "/trainers",
+    icon: <SportsGymnasticsRoundedIcon />,
+  },
+  {
+    label: "Attendance",
+    path: "/attendance",
+    icon: <EventAvailableRoundedIcon />,
+    live: true,
+  },
+  {
+    label: "Profile & Settings",
+    path: "/profile",
+    icon: <AccountCircleRoundedIcon />,
+  },
 ];
 
-export const Sidebar = ({ mobileOpen, onMobileClose }) => {
+const Sidebar = ({ mobileOpen, onMobileClose }) => {
   const navigate = useNavigate();
   const location = useLocation();
+
   const { userProfile, logout, members } = useGym();
 
   const handleLogout = () => {
     logout();
-    navigate('/login');
+    navigate("/login");
   };
 
-  const content = (
+  return (
     <Box
       sx={{
         width: 270,
-        height: '100%',
-        minHeight: '100vh',
-        backgroundColor: '#171A1F',
-        color: '#FFFFFF',
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'space-between',
+        minWidth: 270,
+        height: "100vh",
+        minHeight: "100vh",
+        overflowY: "auto",
+        backgroundColor: "#171A1F",
+        color: "#FFFFFF",
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "space-between",
         p: 2.5,
-        boxSizing: 'border-box',
-        borderRight: '1px solid rgba(255, 255, 255, 0.06)',
+        boxSizing: "border-box",
+        borderRight: "1px solid rgba(255,255,255,0.08)",
+
+        "& .MuiListItemText-root": {
+          display: "block !important",
+          flex: "1 1 auto",
+          minWidth: 0,
+          margin: 0,
+          opacity: 1,
+          visibility: "visible",
+        },
+
+        "& .MuiListItemText-primary": {
+          color: "#FFFFFF !important",
+          opacity: "1 !important",
+          visibility: "visible !important",
+          fontSize: "0.9rem",
+          whiteSpace: "nowrap",
+        },
       }}
     >
-      {/* Top Header & Brand */}
+      {/* Brand Header */}
       <Box>
         <Box
           sx={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
             mb: 4,
             px: 1,
             pt: 0.5,
@@ -74,52 +122,56 @@ export const Sidebar = ({ mobileOpen, onMobileClose }) => {
         >
           <Box
             sx={{
-              display: 'flex',
-              alignItems: 'center',
+              display: "flex",
+              alignItems: "center",
               gap: 1.5,
-              cursor: 'pointer',
+              cursor: "pointer",
+              minWidth: 0,
             }}
-            onClick={() => navigate('/dashboard')}
+            onClick={() => navigate("/dashboard")}
           >
             <Box
               sx={{
                 width: 42,
                 height: 42,
-                borderRadius: '12px',
-                backgroundColor: '#B7F34A',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                boxShadow: '0 4px 16px rgba(183, 243, 74, 0.35)',
-                transition: 'transform 0.2s ease',
-                '&:hover': {
-                  transform: 'scale(1.05)',
-                },
+                flexShrink: 0,
+                borderRadius: "12px",
+                backgroundColor: "#B7F34A",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                boxShadow: "0 4px 16px rgba(183,243,74,0.3)",
               }}
             >
-              <FitnessCenterRoundedIcon sx={{ color: '#171A1F', fontSize: 24 }} />
+              <FitnessCenterRoundedIcon
+                sx={{ color: "#171A1F", fontSize: 24 }}
+              />
             </Box>
+
             <Box>
               <Typography
-                variant="h6"
                 sx={{
                   fontWeight: 800,
-                  fontSize: '1.25rem',
+                  fontSize: "1.25rem",
                   lineHeight: 1.1,
-                  color: '#FFFFFF',
-                  letterSpacing: '-0.02em',
+                  color: "#FFFFFF",
+                  whiteSpace: "nowrap",
                 }}
               >
-                Fit<span style={{ color: '#B7F34A' }}>Manage</span>
+                Fit
+                <Box component="span" sx={{ color: "#B7F34A" }}>
+                  Manage
+                </Box>
               </Typography>
+
               <Typography
-                variant="caption"
                 sx={{
-                  color: '#94A3B8',
-                  fontSize: '0.68rem',
+                  color: "#CBD5E1",
+                  fontSize: "0.68rem",
                   fontWeight: 600,
-                  letterSpacing: '0.08em',
-                  textTransform: 'uppercase',
+                  letterSpacing: "0.08em",
+                  textTransform: "uppercase",
+                  mt: 0.4,
                 }}
               >
                 Gym Cloud OS
@@ -131,9 +183,8 @@ export const Sidebar = ({ mobileOpen, onMobileClose }) => {
             <IconButton
               onClick={onMobileClose}
               sx={{
-                display: { xs: 'flex', md: 'none' },
-                color: '#94A3B8',
-                '&:hover': { color: '#FFFFFF' },
+                display: { xs: "flex", md: "none" },
+                color: "#FFFFFF",
               }}
             >
               <CloseRoundedIcon />
@@ -141,104 +192,190 @@ export const Sidebar = ({ mobileOpen, onMobileClose }) => {
           )}
         </Box>
 
-        {/* Navigation Section */}
+        {/* Navigation Heading */}
         <Typography
-          variant="caption"
           sx={{
             px: 1.5,
             mb: 1.5,
-            display: 'block',
-            color: '#64748B',
+            display: "block",
+            color: "#94A3B8",
             fontWeight: 700,
-            fontSize: '0.7rem',
-            textTransform: 'uppercase',
-            letterSpacing: '0.1em',
+            fontSize: "0.7rem",
+            textTransform: "uppercase",
+            letterSpacing: "0.1em",
           }}
         >
           Main Navigation
         </Typography>
 
-        <List sx={{ p: 0 }}>
+        {/* Navigation Items */}
+        <List
+          disablePadding
+          sx={{
+            width: "100%",
+            display: "flex",
+            flexDirection: "column",
+            gap: 0.8,
+          }}
+        >
           {NAV_ITEMS.map((item) => {
             const isActive =
               location.pathname === item.path ||
-              (item.path === '/dashboard' && location.pathname === '/');
+              (item.path === "/dashboard" && location.pathname === "/");
 
             return (
-              <ListItem key={item.path} disablePadding sx={{ mb: 0.8 }}>
+              <ListItem
+                key={item.path}
+                disablePadding
+                sx={{ width: "100%", display: "block" }}
+              >
                 <ListItemButton
                   component={NavLink}
                   to={item.path}
                   onClick={onMobileClose}
                   sx={{
-                    borderRadius: '12px',
-                    py: 1.1,
+                    width: "100%",
+                    minWidth: 0,
+                    boxSizing: "border-box",
+                    display: "flex",
+                    flexDirection: "row",
+                    alignItems: "center",
+                    flexWrap: "nowrap",
+                    gap: 0,
+                    borderRadius: "12px",
+                    py: 1.25,
                     px: 1.8,
-                    backgroundColor: isActive ? 'rgba(183, 243, 74, 0.12)' : 'transparent',
-                    color: isActive ? '#B7F34A' : '#94A3B8',
+                    color: isActive ? "#B7F34A" : "#FFFFFF",
+                    backgroundColor: isActive
+                      ? "rgba(183,243,74,0.12)"
+                      : "transparent",
                     border: isActive
-                      ? '1px solid rgba(183, 243, 74, 0.28)'
-                      : '1px solid transparent',
-                    transition: 'all 0.2s ease',
-                    position: 'relative',
-                    '&:hover': {
+                      ? "1px solid rgba(183,243,74,0.3)"
+                      : "1px solid transparent",
+                    transition: "background-color 0.2s ease",
+
+                    "&:hover": {
                       backgroundColor: isActive
-                        ? 'rgba(183, 243, 74, 0.16)'
-                        : 'rgba(255, 255, 255, 0.05)',
-                      color: isActive ? '#B7F34A' : '#FFFFFF',
-                      transform: 'translateX(3px)',
+                        ? "rgba(183,243,74,0.16)"
+                        : "rgba(255,255,255,0.07)",
+                    },
+
+                    "&.active": {
+                      backgroundColor: "rgba(183,243,74,0.12)",
+                      color: "#B7F34A",
+                      borderColor: "rgba(183,243,74,0.3)",
+                    },
+
+                    "& .MuiListItemIcon-root": {
+                      color: isActive ? "#B7F34A" : "#FFFFFF",
+                    },
+
+                    "& .MuiListItemText-root": {
+                      display: "block !important",
+                      flex: "1 1 auto",
+                      minWidth: 0,
+                      margin: 0,
+                      opacity: 1,
+                      visibility: "visible",
+                    },
+
+                    "& .MuiListItemText-primary": {
+                      color: isActive
+                        ? "#B7F34A !important"
+                        : "#FFFFFF !important",
+                      display: "block !important",
+                      fontWeight: isActive ? 700 : 500,
+                      fontSize: "0.9rem",
+                      lineHeight: 1.5,
+                      whiteSpace: "nowrap",
+                      opacity: "1 !important",
+                      visibility: "visible !important",
+                    },
+
+                    "&.active .MuiListItemIcon-root": {
+                      color: "#B7F34A",
+                    },
+
+                    "&.active .MuiListItemText-primary": {
+                      color: "#B7F34A !important",
                     },
                   }}
                 >
                   <ListItemIcon
                     sx={{
                       minWidth: 38,
-                      color: isActive ? '#B7F34A' : '#94A3B8',
-                      transition: 'color 0.2s',
+                      width: 38,
+                      flexShrink: 0,
+                      color: isActive ? "#B7F34A" : "#FFFFFF",
                     }}
                   >
                     {item.icon}
                   </ListItemIcon>
+
                   <ListItemText
                     primary={item.label}
-                    primaryTypographyProps={{
-                      fontWeight: isActive ? 700 : 500,
-                      fontSize: '0.9rem',
+                    sx={{
+                      display: "block !important",
+                      flex: "1 1 auto",
+                      minWidth: 0,
+                      margin: 0,
+                      opacity: 1,
+                      visibility: "visible",
                     }}
                   />
+
                   {item.badge && (
                     <Chip
-                      label={members?.length || '8'}
+                      label={members?.length ?? 0}
                       size="small"
                       sx={{
+                        ml: 0.5,
+                        flexShrink: 0,
                         height: 20,
-                        fontSize: '0.7rem',
+                        minWidth: 25,
+                        fontSize: "0.7rem",
                         fontWeight: 700,
-                        backgroundColor: isActive ? '#B7F34A' : 'rgba(255,255,255,0.1)',
-                        color: isActive ? '#171A1F' : '#E2E8F0',
+                        backgroundColor: isActive
+                          ? "#B7F34A"
+                          : "rgba(255,255,255,0.14)",
+                        color: isActive ? "#171A1F" : "#FFFFFF",
+                        "& .MuiChip-label": {
+                          color: "inherit",
+                          px: 0.8,
+                        },
                       }}
                     />
                   )}
+
                   {item.live && (
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                    <Box
+                      sx={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 0.5,
+                        flexShrink: 0,
+                        ml: 0.5,
+                      }}
+                    >
                       <FiberManualRecordIcon
                         sx={{
-                          fontSize: 10,
-                          color: '#B7F34A',
-                          animation: 'pulse 1.8s infinite',
-                          '@keyframes pulse': {
-                            '0%': { opacity: 0.4 },
-                            '50%': { opacity: 1 },
-                            '100%': { opacity: 0.4 },
+                          fontSize: 9,
+                          color: "#B7F34A",
+                          animation: "pulse 1.8s infinite",
+                          "@keyframes pulse": {
+                            "0%": { opacity: 0.4 },
+                            "50%": { opacity: 1 },
+                            "100%": { opacity: 0.4 },
                           },
                         }}
                       />
+
                       <Typography
-                        variant="caption"
                         sx={{
-                          color: '#B7F34A',
-                          fontSize: '0.65rem',
+                          color: "#FFFFFF",
+                          fontSize: "0.65rem",
                           fontWeight: 700,
+                          lineHeight: 1,
                         }}
                       >
                         LIVE
@@ -252,109 +389,75 @@ export const Sidebar = ({ mobileOpen, onMobileClose }) => {
         </List>
       </Box>
 
-      {/* Bottom Gym Card & User Snippet */}
-      <Box>
-        {/* Subtle Gym Status Box */}
-        <Box
+      {/* Bottom Section */}
+      <Box sx={{ mt: 3 }}>
+        
+        <Divider
           sx={{
-            backgroundColor: 'rgba(255, 255, 255, 0.04)',
-            border: '1px solid rgba(255, 255, 255, 0.07)',
-            borderRadius: '14px',
-            p: 1.8,
+            borderColor: "rgba(255,255,255,0.12)",
             mb: 2,
           }}
-        >
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 0.8 }}>
-            <Typography variant="body2" sx={{ fontWeight: 700, color: '#FFFFFF', fontSize: '0.82rem' }}>
-              FitManage Pro Center
-            </Typography>
-            <Chip
-              label="24/7 OPEN"
-              size="small"
-              sx={{
-                backgroundColor: 'rgba(183, 243, 74, 0.15)',
-                color: '#B7F34A',
-                fontWeight: 700,
-                fontSize: '0.65rem',
-                height: 18,
-              }}
-            />
-          </Box>
-          <Typography variant="caption" sx={{ color: '#94A3B8', display: 'block', fontSize: '0.73rem', mb: 1 }}>
-            Downtown Club • Floor Capacity 82%
-          </Typography>
-          <Box
-            sx={{
-              width: '100%',
-              height: 4,
-              backgroundColor: 'rgba(255,255,255,0.1)',
-              borderRadius: 2,
-              overflow: 'hidden',
-            }}
-          >
-            <Box
-              sx={{
-                width: '82%',
-                height: '100%',
-                backgroundColor: '#B7F34A',
-                borderRadius: 2,
-              }}
-            />
-          </Box>
-        </Box>
+        />
 
-        <Divider sx={{ borderColor: 'rgba(255, 255, 255, 0.08)', mb: 2 }} />
-
-        {/* User Card */}
+        {/* User Profile */}
         <Box
           sx={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 1,
             px: 0.5,
           }}
         >
           <Box
+            onClick={() => navigate("/profile")}
             sx={{
-              display: 'flex',
-              alignItems: 'center',
+              display: "flex",
+              alignItems: "center",
               gap: 1.5,
-              cursor: 'pointer',
+              cursor: "pointer",
+              flex: 1,
+              minWidth: 0,
             }}
-            onClick={() => navigate('/profile')}
           >
             <Avatar
-              src={userProfile.avatar}
-              alt={userProfile.name}
+              src={userProfile?.avatar || ""}
+              alt={userProfile?.name || "Admin"}
               sx={{
                 width: 38,
                 height: 38,
-                border: '2px solid #B7F34A',
+                flexShrink: 0,
+                border: "2px solid #B7F34A",
+                backgroundColor: "#334155",
+                color: "#FFFFFF",
               }}
-            />
-            <Box sx={{ maxWidth: 130 }}>
+            >
+              {!userProfile?.avatar &&
+                (userProfile?.name?.charAt(0)?.toUpperCase() || "A")}
+            </Avatar>
+
+            <Box sx={{ minWidth: 0, maxWidth: 130 }}>
               <Typography
-                variant="body2"
                 sx={{
-                  color: '#FFFFFF',
+                  color: "#FFFFFF",
                   fontWeight: 600,
-                  fontSize: '0.85rem',
-                  whiteSpace: 'nowrap',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
+                  fontSize: "0.85rem",
+                  whiteSpace: "nowrap",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
                 }}
               >
-                {userProfile.name}
+                {userProfile?.name || "Admin User"}
               </Typography>
+
               <Typography
-                variant="caption"
                 sx={{
-                  color: '#94A3B8',
-                  fontSize: '0.7rem',
-                  display: 'block',
-                  whiteSpace: 'nowrap',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
+                  color: "#CBD5E1",
+                  fontSize: "0.7rem",
+                  display: "block",
+                  whiteSpace: "nowrap",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
                 }}
               >
                 Admin / Manager
@@ -366,13 +469,13 @@ export const Sidebar = ({ mobileOpen, onMobileClose }) => {
             onClick={handleLogout}
             title="Sign Out"
             sx={{
-              color: '#94A3B8',
+              color: "#CBD5E1",
               p: 1,
-              borderRadius: '10px',
-              transition: 'all 0.2s',
-              '&:hover': {
-                color: '#EF4444',
-                backgroundColor: 'rgba(239, 68, 68, 0.1)',
+              flexShrink: 0,
+              borderRadius: "10px",
+              "&:hover": {
+                color: "#EF4444",
+                backgroundColor: "rgba(239,68,68,0.12)",
               },
             }}
           >
@@ -382,7 +485,6 @@ export const Sidebar = ({ mobileOpen, onMobileClose }) => {
       </Box>
     </Box>
   );
-
-  return content;
 };
+
 export default Sidebar;

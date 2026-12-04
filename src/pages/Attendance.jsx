@@ -1,9 +1,9 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState } from "react";
+
 import {
   Box,
   Grid,
   Card,
-  CardContent,
   Typography,
   TextField,
   Button,
@@ -23,118 +23,243 @@ import {
   DialogContent,
   DialogActions,
   IconButton,
-} from '@mui/material';
-import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
-import EventAvailableRoundedIcon from '@mui/icons-material/EventAvailableRounded';
-import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
-import CancelRoundedIcon from '@mui/icons-material/CancelRounded';
-import HowToRegRoundedIcon from '@mui/icons-material/HowToRegRounded';
-import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
-import AccessTimeRoundedIcon from '@mui/icons-material/AccessTimeRounded';
-import StatCard from '../components/StatCard';
-import { useGym } from '../context/GymContext';
+} from "@mui/material";
+
+import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
+import EventAvailableRoundedIcon from "@mui/icons-material/EventAvailableRounded";
+import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
+import CancelRoundedIcon from "@mui/icons-material/CancelRounded";
+import HowToRegRoundedIcon from "@mui/icons-material/HowToRegRounded";
+import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
+import AccessTimeRoundedIcon from "@mui/icons-material/AccessTimeRounded";
+
+import StatCard from "../components/StatCard";
+import { useGym } from "../context/GymContext";
 
 const ZONES = [
-  'Main Gym Floor',
-  'CrossFit Box',
-  'Studio B (Spin)',
-  'Recovery Lounge & Sauna',
-  'Executive Free Weights',
+  "Main Gym Floor",
+  "CrossFit Box",
+  "Studio B (Spin)",
+  "Recovery Lounge & Sauna",
+  "Executive Free Weights",
 ];
 
-export const Attendance = () => {
-  const { attendance, members, markAttendance } = useGym();
+const getLocalDate = () => {
+  const date = new Date();
 
-  const [searchMember, setSearchMember] = useState('');
-  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
-  const [statusFilter, setStatusFilter] = useState('All');
-  const [zoneFilter, setZoneFilter] = useState('All');
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
 
-  // Quick Check-in modal
+  return `${year}-${month}-${day}`;
+};
+
+const Attendance = () => {
+  const {
+    attendance = [],
+    members = [],
+    loadingMembers,
+    markAttendance,
+  } = useGym();
+
+  const [searchMember, setSearchMember] = useState("");
+  const [selectedDate, setSelectedDate] = useState(getLocalDate());
+  const [statusFilter, setStatusFilter] = useState("All");
+  const [zoneFilter, setZoneFilter] = useState("All");
+
   const [openCheckInModal, setOpenCheckInModal] = useState(false);
-  const [selectedMemberId, setSelectedMemberId] = useState('');
-  const [selectedZone, setSelectedZone] = useState('Main Gym Floor');
+  const [selectedMemberId, setSelectedMemberId] = useState("");
+  const [selectedZone, setSelectedZone] = useState("Main Gym Floor");
 
-  const filteredAttendance = useMemo(() => {
-    return attendance.filter((record) => {
-      const matchesSearch =
-        record.memberName.toLowerCase().includes(searchMember.toLowerCase()) ||
-        record.memberId.toLowerCase().includes(searchMember.toLowerCase());
-      const matchesDate = record.date === selectedDate;
-      const matchesStatus = statusFilter === 'All' || record.status === statusFilter;
-      const matchesZone = zoneFilter === 'All' || record.zone === zoneFilter;
+  const today = getLocalDate();
 
-      return matchesSearch && matchesDate && matchesStatus && matchesZone;
-    });
-  }, [attendance, searchMember, selectedDate, statusFilter, zoneFilter]);
+  // Prevent future dates
+  const handleDateChange = (event) => {
+    const date = event.target.value;
 
-  const presentCount = attendance.filter((a) => a.date === selectedDate && a.status === 'Present').length;
-  const absentCount = attendance.filter((a) => a.date === selectedDate && a.status === 'Absent').length;
-
-  const handleQuickCheckIn = (e) => {
-    e.preventDefault();
-    if (!selectedMemberId) return;
-    markAttendance(selectedMemberId, 'Present', selectedZone);
-    setOpenCheckInModal(false);
-    setSelectedMemberId('');
+    if (date && date <= getLocalDate()) {
+      setSelectedDate(date);
+    }
   };
 
+  // Create an attendance row for every member
+  const attendanceMembers = members.map((member) => {
+    const record = attendance.find(
+      (item) =>
+        String(item.memberId) === String(member.id) &&
+        item.date === selectedDate,
+    );
+
+    return {
+      id: record?.id ?? `member-${member.id}`,
+      memberId: member.id,
+      memberName: member.name,
+      avatar: member.avatar || "",
+      plan: member.membership || "Standard Starter",
+      date: selectedDate,
+      checkInTime: record?.checkInTime || "-",
+      checkOutTime: record?.checkOutTime || "-",
+      zone: record?.zone || "-",
+      status: record?.status || "Not Marked",
+      hasRecord: Boolean(record),
+    };
+  });
+
+  // Search and filters
+  const filteredAttendance = attendanceMembers.filter((record) => {
+    const name = String(record.memberName || "").toLowerCase();
+    const id = String(record.memberId || "").toLowerCase();
+    const search = searchMember.toLowerCase();
+
+    const matchesSearch = name.includes(search) || id.includes(search);
+
+    const matchesStatus =
+      statusFilter === "All" || record.status === statusFilter;
+
+    const matchesZone = zoneFilter === "All" || record.zone === zoneFilter;
+
+    return matchesSearch && matchesStatus && matchesZone;
+  });
+
+  // Statistics
+  const presentCount = attendanceMembers.filter(
+    (record) => record.status === "Present",
+  ).length;
+
+  const absentCount = attendanceMembers.filter(
+    (record) => record.status === "Absent",
+  ).length;
+
+  const pendingCount = attendanceMembers.filter(
+    (record) => record.status === "Not Marked",
+  ).length;
+
+  const floorCapacity = 320;
+
+  const floorOccupancy = Math.min(
+    100,
+    Math.round((presentCount / floorCapacity) * 100),
+  );
+
+  // Mark Present or Absent
   const handleToggleStatus = (record) => {
-    const nextStatus = record.status === 'Present' ? 'Absent' : 'Present';
-    markAttendance(record.memberId, nextStatus, record.zone === '-' ? 'Main Gym Floor' : record.zone);
+    // Prevent marking attendance for future dates
+    if (selectedDate > getLocalDate()) {
+      alert("Future date attendance cannot be marked.");
+      return;
+    }
+
+    const newStatus = record.status === "Present" ? "Absent" : "Present";
+
+    const zone = record.zone !== "-" ? record.zone : selectedZone;
+
+    const success = markAttendance(
+      record.memberId,
+      newStatus,
+      zone,
+      selectedDate,
+    );
+
+    if (!success) {
+      console.error("Unable to update attendance for member:", record.memberId);
+    }
+  };
+
+  // Quick check-in
+  const handleQuickCheckIn = (event) => {
+    event.preventDefault();
+
+    // Prevent marking attendance for future dates
+    if (selectedDate > getLocalDate()) {
+      alert("Future date attendance cannot be marked.");
+      return;
+    }
+
+    if (!selectedMemberId) {
+      return;
+    }
+
+    const success = markAttendance(
+      selectedMemberId,
+      "Present",
+      selectedZone,
+      selectedDate,
+    );
+
+    if (success) {
+      setOpenCheckInModal(false);
+      setSelectedMemberId("");
+      setSelectedZone("Main Gym Floor");
+      setStatusFilter("All");
+      setZoneFilter("All");
+      setSearchMember("");
+    }
   };
 
   return (
-    <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, maxWidth: 1600, mx: 'auto' }}>
+    <Box
+      sx={{
+        p: { xs: 2, sm: 3, md: 4 },
+        maxWidth: 1600,
+        mx: "auto",
+      }}
+    >
       {/* Page Header */}
       <Box
         sx={{
-          display: 'flex',
-          flexDirection: { xs: 'column', sm: 'row' },
-          alignItems: { xs: 'flex-start', sm: 'center' },
-          justifyContent: 'space-between',
+          display: "flex",
+          flexDirection: { xs: "column", sm: "row" },
+          justifyContent: "space-between",
+          alignItems: { xs: "flex-start", sm: "center" },
           gap: 2,
           mb: 4,
         }}
       >
         <Box>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 0.5 }}>
-            <Typography variant="h4" sx={{ fontWeight: 800, color: '#171A1F', letterSpacing: '-0.02em' }}>
-              Turnstile & Daily Attendance
-            </Typography>
-            <Chip
-              label={`${presentCount} Present Today`}
-              size="small"
-              sx={{
-                backgroundColor: '#DCFCE7',
-                color: '#15803D',
-                fontWeight: 700,
-                fontSize: '0.75rem',
-                border: '1px solid #BBF7D0',
-              }}
-            />
-          </Box>
-          <Typography variant="body2" sx={{ color: '#64748B' }}>
-            Live record of member turnstile entries, session duration, and workout zones.
+          <Typography
+            variant="h4"
+            sx={{
+              fontWeight: 800,
+              color: "text.primary",
+            }}
+          >
+            Turnstile & Daily Attendance
+          </Typography>
+
+          <Chip
+            label={`${presentCount} Present`}
+            size="small"
+            sx={{
+              mt: 1,
+              backgroundColor: "#DCFCE7",
+              color: "#15803D",
+              fontWeight: 700,
+            }}
+          />
+
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              mt: 1,
+            }}
+          >
+            Track member attendance and workout zones.
           </Typography>
         </Box>
 
         <Button
           variant="contained"
-          color="secondary"
           startIcon={<HowToRegRoundedIcon />}
           onClick={() => setOpenCheckInModal(true)}
           sx={{
-            backgroundColor: '#B7F34A',
-            color: '#171A1F',
+            backgroundColor: "#B7F34A",
+            color: "#171A1F",
             fontWeight: 700,
-            py: 1.1,
-            px: 2.8,
-            borderRadius: '10px',
-            boxShadow: '0 4px 14px rgba(183, 243, 74, 0.35)',
-            '&:hover': {
-              backgroundColor: '#A3E337',
-              boxShadow: '0 6px 20px rgba(183, 243, 74, 0.45)',
+            py: 1.2,
+            px: 2.5,
+            "&:hover": {
+              backgroundColor: "#A3E337",
             },
           }}
         >
@@ -142,34 +267,34 @@ export const Attendance = () => {
         </Button>
       </Box>
 
-      {/* 4 Stat Cards */}
-      <Grid container spacing={2.5} sx={{ mb: 4 }}>
+      {/* Statistics */}
+      <Grid container spacing={2} sx={{ mb: 4 }}>
         <Grid item xs={12} sm={6} md={3}>
           <StatCard
-            title="Present Today"
+            title="Present"
             value={presentCount}
-            subtitle="Verified badge scans"
+            subtitle="Members marked present"
             icon={<CheckCircleRoundedIcon sx={{ fontSize: 26 }} />}
-            iconBg="rgba(34, 197, 94, 0.15)"
+            iconBg="rgba(34,197,94,0.15)"
             iconColor="#15803D"
-            trend="+18%"
+            trend={`${members.length} members`}
             trendPositive={true}
-            trendLabel="vs yesterday"
+            trendLabel="registered members"
             accentColor="#22C55E"
           />
         </Grid>
 
         <Grid item xs={12} sm={6} md={3}>
           <StatCard
-            title="Absent / Pending"
+            title="Absent"
             value={absentCount}
-            subtitle="Expected reservations"
+            subtitle="Members marked absent"
             icon={<CancelRoundedIcon sx={{ fontSize: 26 }} />}
-            iconBg="rgba(239, 68, 68, 0.12)"
+            iconBg="rgba(239,68,68,0.12)"
             iconColor="#DC2626"
-            trend="-4%"
-            trendPositive={true}
-            trendLabel="Missed class rate"
+            trend={`${pendingCount} pending`}
+            trendPositive={false}
+            trendLabel="attendance not marked"
             accentColor="#EF4444"
           />
         </Grid>
@@ -177,14 +302,14 @@ export const Attendance = () => {
         <Grid item xs={12} sm={6} md={3}>
           <StatCard
             title="Floor Occupancy"
-            value="74%"
-            subtitle="320 capacity limit"
+            value={`${floorOccupancy}%`}
+            subtitle={`${presentCount} / ${floorCapacity} capacity`}
             icon={<EventAvailableRoundedIcon sx={{ fontSize: 26 }} />}
-            iconBg="rgba(183, 243, 74, 0.25)"
+            iconBg="rgba(183,243,74,0.25)"
             iconColor="#171A1F"
-            trend="+8%"
+            trend="Current count"
             trendPositive={true}
-            trendLabel="Peak at 6:00 PM"
+            trendLabel="based on present members"
             accentColor="#B7F34A"
           />
         </Grid>
@@ -192,86 +317,82 @@ export const Attendance = () => {
         <Grid item xs={12} sm={6} md={3}>
           <StatCard
             title="Average Workout"
-            value="68 min"
-            subtitle="Session dwell duration"
+            value="N/A"
+            subtitle="Session duration"
             icon={<AccessTimeRoundedIcon sx={{ fontSize: 26 }} />}
-            iconBg="rgba(23, 26, 31, 0.08)"
+            iconBg="rgba(23,26,31,0.08)"
             iconColor="#171A1F"
-            trend="+5 min"
+            trend="Not available"
             trendPositive={true}
-            trendLabel="Optimal endurance"
+            trendLabel="duration data required"
             accentColor="#171A1F"
           />
         </Grid>
       </Grid>
 
-      {/* Filter and Date Selector */}
+      {/* Search and Filters */}
       <Card
         sx={{
           p: 2.5,
-          borderRadius: '16px',
-          border: '1px solid #E6E8EC',
-          boxShadow: '0 2px 10px rgba(0,0,0,0.02)',
           mb: 3,
+          borderRadius: 3,
         }}
       >
-        <Stack
-          direction={{ xs: 'column', md: 'row' }}
-          spacing={2}
-          alignItems={{ xs: 'stretch', md: 'center' }}
-          justifyContent="space-between"
-        >
+        <Stack spacing={2}>
           <TextField
+            fullWidth
+            size="small"
             placeholder="Search member name or ID..."
             value={searchMember}
-            onChange={(e) => setSearchMember(e.target.value)}
-            size="small"
-            sx={{ flex: 1.5 }}
+            onChange={(event) => setSearchMember(event.target.value)}
             InputProps={{
               startAdornment: (
                 <InputAdornment position="start">
-                  <SearchRoundedIcon sx={{ color: '#94A3B8', fontSize: 20 }} />
+                  <SearchRoundedIcon />
                 </InputAdornment>
               ),
             }}
           />
 
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ flex: 2 }}>
+          <Stack direction={{ xs: "column", md: "row" }} spacing={2}>
             <TextField
+              fullWidth
               type="date"
               label="Selected Date"
-              value={selectedDate}
-              onChange={(e) => setSelectedDate(e.target.value)}
               size="small"
-              sx={{ minWidth: 160 }}
+              value={selectedDate}
+              max={today}
+              onChange={handleDateChange}
               InputLabelProps={{ shrink: true }}
             />
 
             <TextField
+              fullWidth
               select
               label="Attendance Status"
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
               size="small"
-              sx={{ minWidth: 150 }}
+              value={statusFilter}
+              onChange={(event) => setStatusFilter(event.target.value)}
             >
               <MenuItem value="All">All Statuses</MenuItem>
-              <MenuItem value="Present">Present Only</MenuItem>
-              <MenuItem value="Absent">Absent Only</MenuItem>
+              <MenuItem value="Present">Present</MenuItem>
+              <MenuItem value="Absent">Absent</MenuItem>
+              <MenuItem value="Not Marked">Not Marked</MenuItem>
             </TextField>
 
             <TextField
+              fullWidth
               select
               label="Workout Zone"
-              value={zoneFilter}
-              onChange={(e) => setZoneFilter(e.target.value)}
               size="small"
-              sx={{ minWidth: 170 }}
+              value={zoneFilter}
+              onChange={(event) => setZoneFilter(event.target.value)}
             >
               <MenuItem value="All">All Workout Zones</MenuItem>
-              {ZONES.map((z) => (
-                <MenuItem key={z} value={z}>
-                  {z}
+
+              {ZONES.map((zone) => (
+                <MenuItem key={zone} value={zone}>
+                  {zone}
                 </MenuItem>
               ))}
             </TextField>
@@ -282,14 +403,12 @@ export const Attendance = () => {
       {/* Attendance Table */}
       <Card
         sx={{
-          borderRadius: '16px',
-          border: '1px solid #E6E8EC',
-          boxShadow: '0 2px 10px rgba(0,0,0,0.02)',
-          overflow: 'hidden',
+          borderRadius: 3,
+          overflow: "hidden",
         }}
       >
-        <TableContainer>
-          <Table>
+        <TableContainer sx={{ overflowX: "auto" }}>
+          <Table sx={{ minWidth: 1000 }}>
             <TableHead>
               <TableRow>
                 <TableCell>Member Profile</TableCell>
@@ -302,94 +421,96 @@ export const Attendance = () => {
                 <TableCell align="right">Quick Action</TableCell>
               </TableRow>
             </TableHead>
+
             <TableBody>
-              {filteredAttendance.length === 0 ? (
+              {loadingMembers ? (
                 <TableRow>
-                  <TableCell colSpan={8} sx={{ py: 6, textAlign: 'center' }}>
-                    <Typography variant="body1" sx={{ fontWeight: 600, color: '#171A1F', mb: 0.5 }}>
-                      No attendance records found for this date
+                  <TableCell colSpan={8} align="center" sx={{ py: 5 }}>
+                    <Typography>Loading members...</Typography>
+                  </TableCell>
+                </TableRow>
+              ) : filteredAttendance.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={8} align="center" sx={{ py: 5 }}>
+                    <Typography
+                      sx={{
+                        fontWeight: 600,
+                        color: "text.primary",
+                      }}
+                    >
+                      No members found
                     </Typography>
-                    <Typography variant="body2" sx={{ color: '#64748B' }}>
-                      Click "Check-in Member" above to record entries.
+
+                    <Typography
+                      variant="body2"
+                      sx={{
+                        color: "text.secondary",
+                        mt: 1,
+                      }}
+                    >
+                      Try changing your search or filters.
                     </Typography>
                   </TableCell>
                 </TableRow>
               ) : (
                 filteredAttendance.map((record) => {
-                  const isPresent = record.status === 'Present';
+                  const isPresent = record.status === "Present";
+                  const isAbsent = record.status === "Absent";
 
                   return (
-                    <TableRow key={record.id} hover sx={{ '&:hover': { backgroundColor: '#F8FAFC !important' } }}>
+                    <TableRow key={record.memberId} hover>
                       <TableCell>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                          <Avatar
-                            src={record.avatar}
-                            alt={record.memberName}
-                            sx={{ width: 40, height: 40, borderRadius: '10px' }}
-                          />
+                        <Box
+                          sx={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 1.5,
+                          }}
+                        >
+                          <Avatar src={record.avatar} alt={record.memberName}>
+                            {record.memberName?.charAt(0)}
+                          </Avatar>
+
                           <Box>
-                            <Typography variant="body2" sx={{ fontWeight: 700, color: '#171A1F' }}>
+                            <Typography sx={{ fontWeight: 700 }}>
                               {record.memberName}
                             </Typography>
-                            <Typography variant="caption" sx={{ color: '#64748B' }}>
-                              {record.memberId}
+
+                            <Typography
+                              variant="caption"
+                              sx={{ color: "text.secondary" }}
+                            >
+                              ID: {record.memberId}
                             </Typography>
                           </Box>
                         </Box>
                       </TableCell>
 
                       <TableCell>
-                        <Chip
-                          label={record.plan}
-                          size="small"
-                          sx={{
-                            backgroundColor: '#F1F5F9',
-                            color: '#334155',
-                            fontWeight: 600,
-                            fontSize: '0.72rem',
-                          }}
-                        />
+                        <Chip label={record.plan} size="small" />
                       </TableCell>
 
-                      <TableCell>
-                        <Typography variant="body2" sx={{ color: '#171A1F' }}>
-                          {record.date}
-                        </Typography>
-                      </TableCell>
-
-                      <TableCell>
-                        <Typography variant="body2" sx={{ fontWeight: 600, color: '#171A1F' }}>
-                          {record.checkInTime}
-                        </Typography>
-                      </TableCell>
-
-                      <TableCell>
-                        <Typography
-                          variant="body2"
-                          sx={{
-                            color: record.checkOutTime === 'In Session' ? '#15803D' : '#64748B',
-                            fontWeight: record.checkOutTime === 'In Session' ? 700 : 400,
-                          }}
-                        >
-                          {record.checkOutTime}
-                        </Typography>
-                      </TableCell>
-
-                      <TableCell>
-                        <Typography variant="body2" sx={{ color: '#171A1F' }}>
-                          {record.zone}
-                        </Typography>
-                      </TableCell>
+                      <TableCell>{record.date}</TableCell>
+                      <TableCell>{record.checkInTime}</TableCell>
+                      <TableCell>{record.checkOutTime}</TableCell>
+                      <TableCell>{record.zone}</TableCell>
 
                       <TableCell>
                         <Chip
                           label={record.status}
                           size="small"
                           sx={{
-                            backgroundColor: isPresent ? '#DCFCE7' : '#FEE2E2',
-                            color: isPresent ? '#15803D' : '#B91C1C',
+                            backgroundColor: isPresent
+                              ? "#DCFCE7"
+                              : isAbsent
+                                ? "#FEE2E2"
+                                : "#F1F5F9",
+                            color: isPresent
+                              ? "#15803D"
+                              : isAbsent
+                                ? "#B91C1C"
+                                : "#475569",
                             fontWeight: 700,
-                            fontSize: '0.72rem',
                           }}
                         />
                       </TableCell>
@@ -398,21 +519,15 @@ export const Attendance = () => {
                         <Button
                           size="small"
                           variant="outlined"
+                          disabled={selectedDate > getLocalDate()}
                           onClick={() => handleToggleStatus(record)}
                           sx={{
-                            borderRadius: '8px',
-                            fontSize: '0.75rem',
-                            py: 0.4,
-                            px: 1.5,
-                            borderColor: '#CBD5E1',
-                            color: isPresent ? '#B91C1C' : '#15803D',
-                            '&:hover': {
-                              backgroundColor: isPresent ? '#FEF2F2' : '#F0FDF4',
-                              borderColor: isPresent ? '#F87171' : '#86EFAC',
-                            },
+                            color: isPresent ? "#B91C1C" : "#15803D",
+                            borderColor: "#CBD5E1",
+                            whiteSpace: "nowrap",
                           }}
                         >
-                          Mark as {isPresent ? 'Absent' : 'Present'}
+                          {isPresent ? "Mark Absent" : "Mark Present"}
                         </Button>
                       </TableCell>
                     </TableRow>
@@ -424,62 +539,59 @@ export const Attendance = () => {
         </TableContainer>
       </Card>
 
-      {/* Quick Check-in Dialog */}
+      {/* Check-in Dialog */}
       <Dialog
         open={openCheckInModal}
         onClose={() => setOpenCheckInModal(false)}
         maxWidth="xs"
         fullWidth
-        PaperProps={{ sx: { borderRadius: '16px' } }}
       >
         <DialogTitle
           sx={{
-            backgroundColor: '#171A1F',
-            color: '#FFFFFF',
-            px: 3,
-            py: 2,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
+            backgroundColor: "#171A1F",
+            color: "#FFFFFF",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
           }}
         >
-          <Typography variant="h6" sx={{ fontWeight: 700, fontSize: '1.05rem', color: '#FFFFFF' }}>
-            Check-in Member to Floor
-          </Typography>
+          Check-in Member
           <IconButton
             onClick={() => setOpenCheckInModal(false)}
-            sx={{ color: '#94A3B8', '&:hover': { color: '#FFFFFF' } }}
+            sx={{ color: "#FFFFFF" }}
           >
             <CloseRoundedIcon />
           </IconButton>
         </DialogTitle>
 
-        <form onSubmit={handleQuickCheckIn}>
-          <DialogContent sx={{ p: 3 }}>
+        <Box component="form" onSubmit={handleQuickCheckIn}>
+          <DialogContent sx={{ pt: 3 }}>
             <Stack spacing={2.5}>
               <TextField
                 select
                 fullWidth
-                label="Select Member"
-                value={selectedMemberId}
-                onChange={(e) => setSelectedMemberId(e.target.value)}
                 required
+                label="Select Member"
                 size="small"
+                value={selectedMemberId}
+                onChange={(event) => setSelectedMemberId(event.target.value)}
               >
-                {members.map((m) => (
-                  <MenuItem key={m.id} value={m.id}>
-                    {m.name} ({m.plan} - {m.id})
-                  </MenuItem>
-                ))}
+                {members
+                  .filter((member) => member.status === "Active")
+                  .map((member) => (
+                    <MenuItem key={member.id} value={member.id}>
+                      {member.name} ({member.membership} - ID: {member.id})
+                    </MenuItem>
+                  ))}
               </TextField>
 
               <TextField
                 select
                 fullWidth
-                label="Designated Workout Zone"
-                value={selectedZone}
-                onChange={(e) => setSelectedZone(e.target.value)}
+                label="Workout Zone"
                 size="small"
+                value={selectedZone}
+                onChange={(event) => setSelectedZone(event.target.value)}
               >
                 {ZONES.map((zone) => (
                   <MenuItem key={zone} value={zone}>
@@ -487,33 +599,41 @@ export const Attendance = () => {
                   </MenuItem>
                 ))}
               </TextField>
+
+              <Typography variant="caption" sx={{ color: "text.secondary" }}>
+                Attendance date: {selectedDate}
+              </Typography>
             </Stack>
           </DialogContent>
 
-          <DialogActions sx={{ p: 2.5, backgroundColor: '#F8FAFC', borderTop: '1px solid #E6E8EC' }}>
-            <Button
-              variant="outlined"
-              onClick={() => setOpenCheckInModal(false)}
-              sx={{ borderColor: '#CBD5E1', color: '#475569' }}
-            >
-              Cancel
-            </Button>
+          <DialogActions sx={{ p: 2.5 }}>
+            <Button onClick={() => setOpenCheckInModal(false)}>Cancel</Button>
+
             <Button
               type="submit"
               variant="contained"
+              disabled={
+                !selectedMemberId ||
+                loadingMembers ||
+                members.length === 0 ||
+                selectedDate > getLocalDate()
+              }
               sx={{
-                backgroundColor: '#B7F34A',
-                color: '#171A1F',
+                backgroundColor: "#B7F34A",
+                color: "#171A1F",
                 fontWeight: 700,
-                '&:hover': { backgroundColor: '#A3E337' },
+                "&:hover": {
+                  backgroundColor: "#A3E337",
+                },
               }}
             >
               Confirm Check-in
             </Button>
           </DialogActions>
-        </form>
+        </Box>
       </Dialog>
     </Box>
   );
 };
+
 export default Attendance;

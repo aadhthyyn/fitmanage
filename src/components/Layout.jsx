@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
-import { Box, Drawer } from '@mui/material';
-import Sidebar from './Sidebar';
-import Navbar from './Navbar';
-import Footer from './Footer';
-import MemberForm from './MemberForm';
+import React, { useState } from "react";
+import { Outlet, useLocation } from "react-router-dom";
+import { Box, Drawer } from "@mui/material";
+import Sidebar from "./Sidebar";
+import Navbar from "./Navbar";
+import Footer from "./Footer";
+import MemberForm from "./MemberForm";
 
 export const Layout = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -16,17 +16,33 @@ export const Layout = () => {
   };
 
   return (
-    <Box sx={{ display: 'flex', minHeight: '100vh', width: '100%', backgroundColor: '#F7F8FA' }}>
+    <Box
+      sx={{
+        display: "flex",
+        minHeight: "100vh",
+        width: "100%",
+        backgroundColor: "#F7F8FA",
+      }}
+    >
       {/* Desktop Sidebar */}
       <Box
         component="nav"
         sx={{
           width: { md: 270 },
           flexShrink: { md: 0 },
-          display: { xs: 'none', md: 'block' },
+          display: { xs: "none", md: "block" },
         }}
       >
-        <Box sx={{ position: 'fixed', top: 0, left: 0, bottom: 0, width: 270, zIndex: 1200 }}>
+        <Box
+          sx={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            bottom: 0,
+            width: 270,
+            zIndex: 1200,
+          }}
+        >
           <Sidebar />
         </Box>
       </Box>
@@ -38,11 +54,11 @@ export const Layout = () => {
         onClose={handleDrawerToggle}
         ModalProps={{ keepMounted: true }}
         sx={{
-          display: { xs: 'block', md: 'none' },
-          '& .MuiDrawer-paper': {
-            boxSizing: 'border-box',
+          display: { xs: "block", md: "none" },
+          "& .MuiDrawer-paper": {
+            boxSizing: "border-box",
             width: 270,
-            border: 'none',
+            border: "none",
           },
         }}
       >
@@ -55,10 +71,10 @@ export const Layout = () => {
         sx={{
           flexGrow: 1,
           width: { md: `calc(100% - 270px)` },
-          minHeight: '100vh',
-          display: 'flex',
-          flexDirection: 'column',
-          backgroundColor: '#F7F8FA',
+          minHeight: "100vh",
+          display: "flex",
+          flexDirection: "column",
+          backgroundColor: "#F7F8FA",
         }}
       >
         {/* Sticky Navbar */}
@@ -77,10 +93,7 @@ export const Layout = () => {
       </Box>
 
       {/* Global Quick Add Member Modal */}
-      <MemberForm
-        open={openAddModal}
-        onClose={() => setOpenAddModal(false)}
-      />
+      <MemberForm open={openAddModal} onClose={() => setOpenAddModal(false)} />
     </Box>
   );
 };
