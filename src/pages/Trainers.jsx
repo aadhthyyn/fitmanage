@@ -35,7 +35,7 @@ import {
   addTrainerAPI,
   editTrainerAPI,
   deleteTrainerAPI,
-} from "../services/GymAPI";
+} from "../services/GymAPi";
 
 const PRIMARY = "#171A1F";
 const ACCENT = "#B7F34A";
